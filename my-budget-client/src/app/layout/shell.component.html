@@ -1,0 +1,83 @@
+<div class="app">
+  <!-- القائمة الجانبية (الشاشات الكبيرة) -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><app-icon name="wallet" [size]="22" /></div>
+      <b>{{ 'appName' | t }}</b>
+    </div>
+    <nav class="nav" [attr.aria-label]="'main_nav' | t">
+      @for (item of navItems; track item.path) {
+        <a class="nav-link" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <app-icon [name]="item.icon" />
+          <span>{{ item.label | t }}</span>
+        </a>
+      }
+    </nav>
+    @if (auth.profile(); as p) {
+      <div class="side-user">
+        <div class="avatar sm" aria-hidden="true">@if (initials()) { {{ initials() }} } @else { <app-icon name="user" [size]="18" /> }</div>
+        <div style="min-width: 0">
+          <b>{{ p.fullName || p.email }}</b>
+          <small>{{ p.email }}</small>
+        </div>
+      </div>
+    }
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <!-- على الجوال: الشعار والاسم كما في التصميم -->
+      <div class="top-brand">
+        <div class="logo"><app-icon name="wallet" [size]="22" /></div>
+        <b>{{ 'appName' | t }}</b>
+      </div>
+      <div class="top-title"><h1>{{ titleKey() | t }}</h1></div>
+
+      <div class="top-tools">
+        <div class="seg" role="group" [attr.aria-label]="'language' | t">
+          <button type="button" [attr.aria-pressed]="i18n.lang() === 'ar'" (click)="setLang('ar')">العربية</button>
+          <button type="button" [attr.aria-pressed]="i18n.lang() === 'en'" (click)="setLang('en')" lang="en">EN</button>
+        </div>
+
+        <button type="button" class="btn btn-ghost btn-sm" (click)="privacy.toggle()" [attr.aria-pressed]="privacy.hidden()"
+                [attr.aria-label]="(privacy.hidden() ? 'show_amounts' : 'hide_amounts') | t">
+          <app-icon [name]="privacy.hidden() ? 'eyeoff' : 'eye'" [size]="18" />
+          <span class="hide-sm">{{ (privacy.hidden() ? 'show_amounts' : 'hide_amounts') | t }}</span>
+        </button>
+
+        <div class="user-menu">
+          <button type="button" class="user-btn" (click)="toggleMenu($event)" aria-haspopup="menu"
+                  [attr.aria-expanded]="menuOpen()" [attr.aria-label]="'account_menu' | t">
+            <span class="avatar" aria-hidden="true">@if (initials()) { {{ initials() }} } @else { <app-icon name="user" [size]="20" /> }</span>
+            <app-icon name="chevron" [size]="16" />
+          </button>
+          @if (menuOpen()) {
+            <div class="menu" role="menu">
+              @if (auth.profile(); as p) {
+                <div class="menu-head"><b>{{ p.fullName }}</b><small>{{ p.email }}</small></div>
+              }
+              <button type="button" class="menu-item" role="menuitem" (click)="goToProfile()">
+                <app-icon name="user" [size]="18" /> {{ 'nav_profile' | t }}
+              </button>
+              <button type="button" class="menu-item danger" role="menuitem" (click)="signOut()">
+                <app-icon name="logout" [size]="18" class="flip" /> {{ 'sign_out' | t }}
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <router-outlet />
+  </main>
+</div>
+
+<!-- الشريط السفلي (الجوال) -->
+<nav class="bottomnav" [attr.aria-label]="'main_nav' | t">
+  @for (item of navItems; track item.path) {
+    <a class="bn" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <span class="pillbg"><app-icon [name]="item.icon" [size]="21" /></span>
+      <span>{{ item.label | t }}</span>
+    </a>
+  }
+</nav>

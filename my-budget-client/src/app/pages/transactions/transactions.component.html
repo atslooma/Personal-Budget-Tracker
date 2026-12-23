@@ -1,0 +1,96 @@
+<div class="page">
+  <div class="page-head">
+    <p class="hint">{{ 'tx_page_sub' | t }}</p>
+    <button type="button" class="btn btn-primary" (click)="add()">
+      <app-icon name="plus" [size]="18" /> {{ 'add_transaction' | t }}
+    </button>
+  </div>
+
+  <!-- البحث والتصفية والترتيب -->
+  <div class="toolbar">
+    <div class="search">
+      <app-icon name="search" [size]="18" />
+      <input type="search" [value]="search()" (input)="onSearch($any($event.target).value)"
+             [placeholder]="'search_ph' | t" [attr.aria-label]="'search_ph' | t" autocomplete="off">
+    </div>
+    <div class="seg" role="group" [attr.aria-label]="'filter_label' | t">
+      @for (f of filters; track f.value) {
+        <button type="button" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">{{ f.label | t }}</button>
+      }
+    </div>
+    <label class="sr-only" for="txSort">{{ 'sort_label' | t }}</label>
+    <select id="txSort" class="sort-select" [value]="sort()" (change)="onSort($any($event.target).value)">
+      @for (s of sorts; track s.value) {
+        <option [value]="s.value">{{ s.label | t }}</option>
+      }
+    </select>
+  </div>
+
+  <section class="card tx-card">
+    @if (loading()) {
+      <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'loading' | t }}</div>
+    } @else if (error()) {
+      <div class="empty">
+        <div class="e-ico" aria-hidden="true"><app-icon name="alert" [size]="28" /></div>
+        <b>{{ 'load_error' | t }}</b>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-primary" (click)="load()">{{ 'retry' | t }}</button>
+      </div>
+    } @else if (all().length === 0) {
+      <div class="empty">
+        <div class="e-ico" aria-hidden="true"><app-icon name="list" [size]="28" /></div>
+        <b>{{ 'empty_tx' | t }}</b>
+        <p>{{ 'empty_tx_hint' | t }}</p>
+        <button type="button" class="btn btn-primary" (click)="add()"><app-icon name="plus" [size]="18" /> {{ 'add_transaction' | t }}</button>
+      </div>
+    } @else if (visible().length === 0) {
+      <div class="empty">
+        <div class="e-ico" aria-hidden="true"><app-icon name="search" [size]="28" /></div>
+        <b>{{ 'no_tx' | t }}</b>
+        <p>{{ 'no_tx_hint' | t }}</p>
+        @if (hasFilters()) {
+          <button type="button" class="btn btn-soft" (click)="clearFilters()">{{ 'clear_filters' | t }}</button>
+        }
+      </div>
+    } @else {
+      <p class="tx-count" role="status">{{ count(visible().length) }}</p>
+      <div class="tx-table" role="table" [attr.aria-label]="'nav_transactions' | t">
+        <div class="tx-head" role="row">
+          <span role="columnheader">{{ 'col_desc' | t }}</span>
+          <span role="columnheader">{{ 'col_type' | t }}</span>
+          <span role="columnheader">{{ 'col_cat' | t }}</span>
+          <span role="columnheader">{{ 'col_date' | t }}</span>
+          <span role="columnheader" class="end">{{ 'col_amount' | t }}</span>
+          <span role="columnheader" class="sr-only">{{ 'col_actions' | t }}</span>
+        </div>
+        @for (t of visible(); track t.id) {
+          <div class="tx-row" role="row">
+            <div class="tx-main" role="cell">
+              <span class="tx-ico" aria-hidden="true">{{ t.categoryIcon }}</span>
+              <b>{{ title(t) }}</b>
+            </div>
+            <div class="tx-meta">
+              <span role="cell" class="pill" [class.income]="t.type === 'Income'" [class.expense]="t.type === 'Expense'">
+                <app-icon [name]="t.type === 'Income' ? 'arin' : 'arout'" [size]="14" />
+                {{ (t.type === 'Income' ? 'type_income' : 'type_expense') | t }}
+              </span>
+              <span role="cell" class="tx-cat">{{ catName(t) }}</span>
+              <span role="cell" class="tx-date">{{ date(t) }}</span>
+            </div>
+            <div role="cell" class="tx-amt" [class.income]="t.type === 'Income'" [class.expense]="t.type === 'Expense'">
+              <bdi class="amt">{{ (t.type === 'Income' ? t.amount : -t.amount) | money: { sign: true } }}</bdi>
+            </div>
+            <div role="cell" class="tx-act">
+              <button type="button" class="icon-btn" (click)="edit(t)" [attr.aria-label]="('edit' | t) + ' ' + title(t)">
+                <app-icon name="pencil" [size]="18" />
+              </button>
+              <button type="button" class="icon-btn danger" (click)="remove(t)" [attr.aria-label]="('delete' | t) + ' ' + title(t)">
+                <app-icon name="trash" [size]="18" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>

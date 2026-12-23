@@ -1,0 +1,166 @@
+@if (loading()) {
+  <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'loading' | t }}</div>
+} @else if (error() && !data()) {
+  <section class="card">
+    <div class="empty">
+      <div class="e-ico" aria-hidden="true"><app-icon name="alert" [size]="28" /></div>
+      <b>{{ 'load_error' | t }}</b>
+      <p>{{ error() }}</p>
+      <button type="button" class="btn btn-primary" (click)="reload()">{{ 'retry' | t }}</button>
+    </div>
+  </section>
+} @else if (data(); as d) {
+  <div class="page home">
+    <!-- ===== بطاقة الرصيد ===== -->
+    <section class="wallet" [attr.aria-label]="'current_balance' | t">
+      <p class="wallet-label">{{ 'current_balance' | t }}</p>
+      <p class="wallet-amount"><bdi class="amt">{{ d.currentBalance | money }}</bdi></p>
+      <span class="wallet-pill">{{ 'this_month_net' | t: { amount: (d.thisMonthNet | money: { sign: true }) } }}</span>
+      <div class="wallet-actions">
+        <button type="button" class="btn btn-light" (click)="addIncome()">
+          <app-icon name="arin" [size]="18" /> {{ 'add_income' | t }}
+        </button>
+        <button type="button" class="btn btn-glass" (click)="addExpense()">
+          <app-icon name="arout" [size]="18" /> {{ 'add_expense' | t }}
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== الإجماليات ===== -->
+    <div class="grid stats-3">
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico inc" aria-hidden="true"><app-icon name="arin" /></span><span class="stat-label">{{ 'total_income' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ d.totalIncome | money }}</bdi></p>
+        <p class="stat-cap">{{ 'all_periods' | t }}</p>
+      </article>
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico exp" aria-hidden="true"><app-icon name="arout" /></span><span class="stat-label">{{ 'total_expenses' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ d.totalExpenses | money }}</bdi></p>
+        <p class="stat-cap">{{ 'all_periods' | t }}</p>
+      </article>
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico sav" aria-hidden="true"><app-icon name="pie" /></span><span class="stat-label">{{ 'savings_rate' | t }}</span></div>
+        <p class="stat-val num"><bdi>{{ d.savingsRate }}%</bdi></p>
+        <p class="stat-cap">{{ 'savings_rate_cap' | t }}</p>
+      </article>
+
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico sav" aria-hidden="true"><app-icon name="target" /></span><span class="stat-label">{{ 'goals_saved' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ d.goalsSavedAmount | money }}</bdi></p>
+        <p class="stat-cap">{{ 'goals_spread' | t: { count: count('goal', d.goalsCount) } }}</p>
+      </article>
+
+      @if (d.circlesCount > 0) {
+        <article class="card stat">
+          <div class="stat-top"><span class="stat-ico sav" aria-hidden="true"><app-icon name="users" /></span><span class="stat-label">{{ 'circles_balance' | t }}</span></div>
+          <p class="stat-val"><bdi class="amt">{{ (d.circlesBalance < 0 ? -d.circlesBalance : d.circlesBalance) | money }}</bdi></p>
+          <p class="stat-cap">
+            @if (d.circlesBalance < 0) { <span class="owed"><app-icon name="alert" [size]="14" /> {{ 'circles_owed' | t }}</span> }
+            @else if (d.nextCirclePayoutMonth) { {{ 'circle_turn' | t: { month: payoutMonth(d.nextCirclePayoutMonth) } }} }
+            @else { {{ 'circle_paid_in' | t }} }
+          </p>
+        </article>
+      }
+    </div>
+
+    <!-- ===== نظرة شهرية ===== -->
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ 'monthly_overview' | t }}</h2>
+        <label class="sr-only" for="monthSel">{{ 'select_month' | t }}</label>
+        <select id="monthSel" class="pill-select" [value]="selectedMonth().value" (change)="onMonthChange($any($event.target).value)">
+          @for (o of monthOptions; track o.value) {
+            <option [value]="o.value">{{ monthText(o) }}</option>
+          }
+        </select>
+      </div>
+      <div class="mini-grid">
+        <div class="mini"><span>{{ 'm_income' | t }}</span><b><bdi class="amt">{{ d.monthly.income | money }}</bdi></b></div>
+        <div class="mini"><span>{{ 'm_expenses' | t }}</span><b><bdi class="amt">{{ d.monthly.expenses | money }}</bdi></b></div>
+        <div class="mini"><span>{{ 'm_net' | t }}</span><b><bdi class="amt">{{ d.monthly.net | money }}</bdi></b></div>
+        <div class="mini"><span>{{ 'm_daily_avg' | t }}</span><b><bdi class="amt">{{ d.monthly.dailyAverageExpense | money }}</bdi></b></div>
+      </div>
+      @if (comparison(); as c) {
+        <p class="compare" [class.good]="c.good" [class.bad]="!c.good">
+          <app-icon name="trend" [size]="16" /> {{ c.key | t: { p: c.p } }}
+        </p>
+      }
+    </section>
+
+    <!-- ===== المصروفات حسب الفئة ===== -->
+    <section class="card">
+      <div class="card-head"><h2>{{ 'by_category' | t }}</h2></div>
+      @if (d.expensesByCategory.length === 0) {
+        <div class="empty">
+          <div class="e-ico" aria-hidden="true">🌿</div>
+          <p>{{ 'no_month_expenses' | t }}</p>
+        </div>
+      } @else {
+        <ul class="cat-list">
+          @for (c of d.expensesByCategory; track c.categoryId) {
+            <li>
+              <span class="cat-ico" aria-hidden="true">{{ c.icon }}</span>
+              <span class="cat-name">
+                <b>{{ catName(c.name, c.defaultKey, c.nameEn) }}</b>
+                <small>{{ count('transaction', c.transactionsCount) }}</small>
+              </span>
+              <span class="cat-pct num">{{ c.percentage }}%</span>
+              <b class="cat-amt"><bdi class="amt">{{ c.amount | money }}</bdi></b>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- ===== بطاقات الاختصار ===== -->
+    <nav class="shortcuts" [attr.aria-label]="'main_nav' | t">
+      <a class="card shortcut" routerLink="/categories">
+        <span class="sc-ico" aria-hidden="true"><app-icon name="grid" /></span>
+        <span><b>{{ 'nav_categories' | t }}</b><small>{{ count('category', d.categoriesCount) }}</small></span>
+      </a>
+      <a class="card shortcut" routerLink="/transactions">
+        <span class="sc-ico" aria-hidden="true"><app-icon name="swap" /></span>
+        <span><b>{{ 'nav_transactions' | t }}</b><small>{{ count('transaction', d.transactionsCount) }}</small></span>
+      </a>
+      <a class="card shortcut" routerLink="/goals">
+        <span class="sc-ico" aria-hidden="true"><app-icon name="target" /></span>
+        <span><b>{{ 'nav_goals' | t }}</b><small>{{ count('goal', d.goalsCount) }}</small></span>
+      </a>
+      <a class="card shortcut" routerLink="/profile">
+        <span class="sc-ico" aria-hidden="true"><app-icon name="user" /></span>
+        <span><b>{{ 'nav_profile' | t }}</b><small>{{ 'edit_details' | t }}</small></span>
+      </a>
+    </nav>
+
+    <!-- ===== تقدّم الادخار ===== -->
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ 'savings_progress' | t }}</h2>
+        <a class="btn btn-soft btn-sm" routerLink="/goals">{{ 'view_all' | t }}</a>
+      </div>
+      @if (d.goals.length === 0) {
+        <div class="empty">
+          <div class="e-ico" aria-hidden="true">🎯</div>
+          <p>{{ 'no_goals_yet' | t }}</p>
+          <a class="btn btn-primary" routerLink="/goals">{{ 'start_goal' | t }}</a>
+        </div>
+      } @else {
+        <ul class="goal-list">
+          @for (g of d.goals; track g.id) {
+            <li>
+              <div class="gl-top">
+                <span class="gl-ico" aria-hidden="true">{{ g.icon }}</span>
+                <b>{{ goalTitle(g.name, g.defaultKey) }}</b>
+                <span class="gl-pct num">{{ g.percentage }}%</span>
+              </div>
+              <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="g.percentage"
+                   [attr.aria-label]="goalTitle(g.name, g.defaultKey)">
+                <i [style.width.%]="g.percentage"></i>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}

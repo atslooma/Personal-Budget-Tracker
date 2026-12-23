@@ -1,0 +1,85 @@
+@if (dialog.state()) {
+  <div class="overlay" (click)="cancel()">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="txTitle" (click)="$event.stopPropagation()">
+      <div class="sheet-head">
+        <h2 id="txTitle">{{ title() | t }}</h2>
+        <button type="button" class="icon-btn" (click)="cancel()" [attr.aria-label]="'close' | t">
+          <app-icon name="x" />
+        </button>
+      </div>
+
+      @if (error()) {
+        <div class="alert error" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <!-- النوع -->
+        <div class="field">
+          <span class="label" id="typeLbl">{{ 'tx_type' | t }}</span>
+          <div class="seg wide" role="group" aria-labelledby="typeLbl">
+            <button type="button" [attr.aria-pressed]="type() === 'Income'" (click)="setType('Income')">
+              <app-icon name="arin" [size]="16" /> {{ 'type_income' | t }}
+            </button>
+            <button type="button" [attr.aria-pressed]="type() === 'Expense'" (click)="setType('Expense')">
+              <app-icon name="arout" [size]="16" /> {{ 'type_expense' | t }}
+            </button>
+          </div>
+        </div>
+
+        <!-- المبلغ -->
+        <div class="field">
+          <label for="txAmount">{{ 'amount' | t }}</label>
+          <div class="affix money-affix">
+            <input #amountInput id="txAmount" formControlName="amount" inputmode="decimal" autocomplete="off" dir="ltr"
+                   placeholder="0.000"
+                   [attr.aria-invalid]="show('amount') && !!amountError()"
+                   [attr.aria-describedby]="show('amount') && amountError() ? 'amountErr' : null">
+            <span class="suffix">OMR</span>
+          </div>
+          @if (show('amount') && amountError(); as e) { <p class="err" id="amountErr">{{ e | t }}</p> }
+        </div>
+
+        <!-- الفئة -->
+        <div class="field">
+          <label for="txCategory">{{ 'category' | t }}</label>
+          <select id="txCategory" formControlName="categoryId"
+                  [attr.aria-invalid]="show('categoryId') && form.controls.categoryId.invalid"
+                  [attr.aria-describedby]="show('categoryId') && form.controls.categoryId.invalid ? 'catErr' : null">
+            <option value="">{{ (loadingCategories() ? 'loading' : 'choose') | t }}</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.icon }} {{ displayName(c) }}</option>
+            }
+          </select>
+          @if (!loadingCategories() && categories().length === 0) {
+            <p class="hint">{{ 'no_categories_for_type' | t }}</p>
+          } @else if (show('categoryId') && form.controls.categoryId.invalid) {
+            <p class="err" id="catErr">{{ 'err_category' | t }}</p>
+          }
+        </div>
+
+        <!-- التاريخ -->
+        <div class="field">
+          <label for="txDate">{{ 'date' | t }}</label>
+          <input id="txDate" type="date" formControlName="date" [max]="today"
+                 [attr.aria-invalid]="show('date') && !!dateError()"
+                 [attr.aria-describedby]="show('date') && dateError() ? 'dateErr' : null">
+          @if (show('date') && dateError(); as e) { <p class="err" id="dateErr">{{ e | t }}</p> }
+        </div>
+
+        <!-- الوصف -->
+        <div class="field">
+          <label for="txDesc">{{ 'description' | t }} <span class="opt">{{ 'optional' | t }}</span></label>
+          <input id="txDesc" formControlName="description" maxlength="250" [placeholder]="'desc_ph' | t">
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="submitting()">{{ 'cancel' | t }}</button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
+            {{ (isEdit() ? 'save_changes' : 'save') | t }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

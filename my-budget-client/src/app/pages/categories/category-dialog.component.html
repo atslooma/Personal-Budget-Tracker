@@ -1,0 +1,60 @@
+<div class="overlay" (click)="cancel()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="catTitle" (click)="$event.stopPropagation()">
+    <div class="sheet-head">
+      <h2 id="catTitle">{{ (isEdit() ? 'edit_category' : 'add_category') | t }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" [attr.aria-label]="'close' | t"><app-icon name="x" /></button>
+    </div>
+
+    @if (error()) {
+      <div class="alert error" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="field">
+        <label for="catName">{{ 'cat_name' | t }}</label>
+        <input #nameInput id="catName" formControlName="name" maxlength="100" [placeholder]="'cat_name_ph' | t"
+               [attr.aria-invalid]="!!nameError()" [attr.aria-describedby]="nameError() ? 'catNameErr' : null">
+        @if (nameError(); as e) { <p class="err" id="catNameErr">{{ e | t: { max: 100 } }}</p> }
+      </div>
+
+      <div class="field">
+        <label for="catNameEn">{{ 'cat_name_en' | t }} <span class="opt">{{ 'optional' | t }}</span></label>
+        <input id="catNameEn" formControlName="nameEn" maxlength="100" dir="ltr" lang="en" [placeholder]="'cat_name_en_ph' | t"
+               aria-describedby="catNameEnHint" [attr.aria-invalid]="nameEnError()">
+        @if (nameEnError()) {
+          <p class="err" id="catNameEnHint">{{ 'err_max' | t: { max: 100 } }}</p>
+        } @else {
+          <p class="hint" id="catNameEnHint">{{ 'cat_name_en_hint' | t }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <span class="label" id="catTypeLbl">{{ 'tx_type' | t }}</span>
+        <div class="seg wide" role="group" aria-labelledby="catTypeLbl">
+          <button type="button" [attr.aria-pressed]="type() === 'Expense'" [disabled]="typeLocked() && type() !== 'Expense'"
+                  (click)="setType('Expense')"><app-icon name="arout" [size]="16" /> {{ 'type_expense' | t }}</button>
+          <button type="button" [attr.aria-pressed]="type() === 'Income'" [disabled]="typeLocked() && type() !== 'Income'"
+                  (click)="setType('Income')"><app-icon name="arin" [size]="16" /> {{ 'type_income' | t }}</button>
+        </div>
+        @if (typeLocked()) { <p class="hint">{{ 'cat_type_locked' | t }}</p> }
+      </div>
+
+      <div class="field">
+        <span class="label" id="catIconLbl">{{ 'cat_icon' | t }}</span>
+        <div class="icon-grid" role="group" aria-labelledby="catIconLbl">
+          @for (i of icons; track i) {
+            <button type="button" class="ico-opt" [attr.aria-pressed]="icon() === i" (click)="icon.set(i)" [attr.aria-label]="i">{{ i }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="submitting()">{{ 'cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
+          {{ (isEdit() ? 'save_changes' : 'save') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
