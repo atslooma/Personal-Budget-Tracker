@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface Toast {
   id: number;
-  type: 'ok' | 'err';
+  type: 'ok' | 'err' | 'warn';
   message: string;
 }
 
@@ -20,6 +20,10 @@ export class ToastService {
     this.show('err', message);
   }
 
+  warning(message: string): void {
+    this.show('warn', message);
+  }
+
   dismiss(id: number): void {
     this.toasts.update((list) => list.filter((t) => t.id !== id));
   }
@@ -27,6 +31,6 @@ export class ToastService {
   private show(type: Toast['type'], message: string): void {
     const id = this.nextId++;
     this.toasts.update((list) => [...list.slice(-2), { id, type, message }]);
-    setTimeout(() => this.dismiss(id), type === 'err' ? 5000 : 3500);
+    setTimeout(() => this.dismiss(id), type === 'ok' ? 3500 : 6000);
   }
 }

@@ -107,3 +107,130 @@ export interface Dashboard {
     percentage: number;
   }[];
 }
+
+export interface SavingsGoal {
+  id: number;
+  name: string;
+  icon: string;
+  defaultKey: string | null;
+  targetAmount: number;
+  savedAmount: number;
+  remainingAmount: number;
+  percentage: number;
+  isCompleted: boolean;
+  targetDate: string | null;
+  createdAt: string;
+}
+
+export interface GoalContribution {
+  id: number;
+  amount: number; // موجب = إيداع، سالب = سحب
+  type: 'Deposit' | 'Withdraw';
+  date: string;
+  note: string | null;
+}
+
+export interface SavingsGoalDetails extends SavingsGoal {
+  contributions: GoalContribution[];
+}
+
+export interface SuggestedGoal {
+  defaultKey: string;
+  name: string;
+  icon: string;
+}
+
+export interface SaveGoalRequest {
+  name: string | null;
+  icon: string | null;
+  targetAmount: number;
+  targetDate: string | null;
+  defaultKey: string | null;
+}
+
+export interface ContributionRequest {
+  type: 'Deposit' | 'Withdraw';
+  amount: number;
+  date: string;
+  note: string | null;
+}
+
+// ===== الجمعيات =====
+export type CirclePaymentStatus = 'Paid' | 'Upcoming' | 'Grace' | 'Late';
+
+export interface SavingsCircleSummary {
+  id: number;
+  name: string;
+  monthlyAmount: number;
+  membersCount: number;
+  payoutAmount: number;
+  startMonth: string;
+  currentMonthNumber: number;
+  receivedCount: number;
+  lateCount: number;
+  isCompleted: boolean;
+  myPayoutMonth: string | null;
+  myPayoutReceived: boolean;
+  myBalance: number;
+}
+
+export interface CircleMember {
+  id: number;
+  name: string;
+  phoneNumber: string | null;
+  payoutOrder: number;
+  payoutMonth: string;
+  isMe: boolean;
+  payoutReceivedDate: string | null;
+  isLocked: boolean;
+  paidMonthsCount: number;
+}
+
+export interface CircleMonth {
+  monthNumber: number;
+  month: string;
+  dueDate: string;
+  graceEndDate: string;
+  recipientMemberId: number;
+  recipientName: string;
+  payoutReceived: boolean;
+  paidCount: number;
+  payments: {
+    memberId: number;
+    memberName: string;
+    status: CirclePaymentStatus;
+    paymentId: number | null;
+    paidDate: string | null;
+  }[];
+}
+
+export interface SavingsCircleDetails extends SavingsCircleSummary {
+  paymentDueDay: number;
+  gracePeriodDays: number;
+  isStructureLocked: boolean;
+  totalCollected: number;
+  totalPaidOut: number;
+  uncollectedAmount: number;
+  myPaid: number;
+  myReceived: number;
+  members: CircleMember[];
+  months: CircleMonth[];
+  warnings: string[];
+}
+
+export interface CircleMemberInput {
+  id: number | null;
+  name: string;
+  phoneNumber: string | null;
+  payoutOrder: number;
+  isMe: boolean;
+}
+
+export interface SaveCircleRequest {
+  name: string;
+  monthlyAmount: number;
+  startMonth: string; // yyyy-MM-01
+  paymentDueDay: number;
+  gracePeriodDays: number;
+  members: CircleMemberInput[];
+}

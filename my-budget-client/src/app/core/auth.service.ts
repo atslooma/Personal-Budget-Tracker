@@ -48,6 +48,10 @@ export class AuthService {
       .pipe(switchMap(() => this.login({ email: request.email, password: request.password })));
   }
 
+  updateProfile(request: Omit<Profile, 'email'>): Observable<Profile> {
+    return this.http.put<Profile>(`${API_BASE_URL}/Profile`, request).pipe(tap((p) => this.profile.set(p)));
+  }
+
   loadProfile(): Observable<Profile> {
     return this.http.get<Profile>(`${API_BASE_URL}/Profile`).pipe(tap((p) => this.profile.set(p)));
   }

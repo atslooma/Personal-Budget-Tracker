@@ -1,0 +1,39 @@
+<div class="overlay" (click)="closed.emit()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle" (click)="$event.stopPropagation()">
+    <div class="sheet-head">
+      <h2 id="histTitle">{{ title() }}</h2>
+      <button type="button" class="icon-btn" (click)="closed.emit()" [attr.aria-label]="'close' | t"><app-icon name="x" /></button>
+    </div>
+
+    @if (loading()) {
+      <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'loading' | t }}</div>
+    } @else if (error()) {
+      <div class="alert error" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</div>
+    } @else if (details(); as d) {
+      <p class="lead">{{ 'current_saved' | t: { amount: (d.savedAmount | money) } }}</p>
+      @if (d.contributions.length === 0) {
+        <div class="empty"><p>{{ 'no_history' | t }}</p></div>
+      } @else {
+        <ul class="hist-list">
+          @for (c of d.contributions; track c.id) {
+            <li>
+              <span class="hist-ico" [class.dep]="c.type === 'Deposit'" [class.wd]="c.type === 'Withdraw'" aria-hidden="true">
+                <app-icon [name]="c.type === 'Deposit' ? 'arin' : 'arout'" [size]="16" />
+              </span>
+              <span class="hist-info">
+                <b>{{ (c.type === 'Deposit' ? 'deposit' : 'withdraw') | t }}</b>
+                <small>{{ date(c) }}@if (c.note) { · {{ c.note }} }</small>
+              </span>
+              <b class="hist-amt" [class.dep]="c.type === 'Deposit'" [class.wd]="c.type === 'Withdraw'">
+                <bdi class="amt">{{ c.amount | money: { sign: true } }}</bdi>
+              </b>
+              <button type="button" class="icon-btn danger" (click)="remove(c)" [attr.aria-label]="('delete' | t) + ' ' + date(c)">
+                <app-icon name="trash" [size]="17" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</div>

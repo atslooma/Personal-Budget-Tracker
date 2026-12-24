@@ -1,0 +1,116 @@
+<div class="overlay" (click)="cancel()">
+  <div class="sheet sheet-wide" role="dialog" aria-modal="true" aria-labelledby="circleTitle" (click)="$event.stopPropagation()">
+    <div class="sheet-head">
+      <h2 id="circleTitle">{{ (circle() ? 'edit_circle' : 'add_circle') | t }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" [attr.aria-label]="'close' | t"><app-icon name="x" /></button>
+    </div>
+
+    @if (structureLocked()) {
+      <div class="alert info" role="note"><app-icon name="lock" [size]="18" /> {{ 'structure_locked' | t }}</div>
+    }
+    @if (error()) {
+      <div class="alert error" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="field">
+        <label for="ciName">{{ 'circle_name' | t }}</label>
+        <input #nameInput id="ciName" formControlName="name" maxlength="100" [placeholder]="'circle_name_ph' | t"
+               [attr.aria-invalid]="!!nameError()" [attr.aria-describedby]="nameError() ? 'ciNameErr' : null">
+        @if (nameError(); as e) { <p class="err" id="ciNameErr">{{ e | t }}</p> }
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="ciAmount">{{ 'monthly_amount' | t }}</label>
+          <div class="affix money-affix">
+            <input id="ciAmount" formControlName="monthlyAmount" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0.000"
+                   [attr.aria-invalid]="!!amountError()" [attr.aria-describedby]="amountError() ? 'ciAmountErr' : null">
+            <span class="suffix">OMR</span>
+          </div>
+          @if (amountError(); as e) { <p class="err" id="ciAmountErr">{{ e | t }}</p> }
+        </div>
+        <div class="field">
+          <label for="ciStart">{{ 'start_month' | t }}</label>
+          <input id="ciStart" type="month" formControlName="startMonth"
+                 [attr.aria-invalid]="!!startError()" [attr.aria-describedby]="startError() ? 'ciStartErr' : null">
+          @if (startError(); as e) { <p class="err" id="ciStartErr">{{ e | t }}</p> }
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="ciDue">{{ 'due_day' | t }}</label>
+          <input id="ciDue" type="number" min="1" max="28" step="1" formControlName="paymentDueDay" dir="ltr"
+                 [attr.aria-invalid]="!!dueError()" aria-describedby="ciDueHint">
+          <p class="field-hint" id="ciDueHint">{{ 'due_day_hint' | t }}</p>
+          @if (dueError(); as e) { <p class="err">{{ e | t }}</p> }
+        </div>
+        <div class="field">
+          <label for="ciGrace">{{ 'grace_days' | t }}</label>
+          <input id="ciGrace" type="number" min="0" max="30" step="1" formControlName="gracePeriodDays" dir="ltr"
+                 [attr.aria-invalid]="!!graceError()">
+          @if (graceError(); as e) { <p class="err">{{ e | t }}</p> }
+        </div>
+      </div>
+
+      <fieldset class="members-fs">
+        <legend>{{ 'members' | t }} <span class="hint">({{ members.length }})</span></legend>
+        <p class="field-hint">{{ 'members_hint' | t }}</p>
+
+        <ol class="member-rows" formArrayName="members">
+          @for (m of members.controls; track m; let i = $index) {
+            <li class="member-row" [formGroupName]="i" [class.locked]="isLocked(i)">
+              <span class="turn num" [attr.aria-label]="('payout_order' | t) + ' ' + (i + 1)">{{ i + 1 }}</span>
+              <div class="field">
+                <label class="sr-only" [for]="'mName' + i">{{ 'member_name' | t }} {{ i + 1 }}</label>
+                <input [id]="'mName' + i" formControlName="name" maxlength="100" [placeholder]="'member_name' | t"
+                       [attr.aria-invalid]="!!memberNameError(i)">
+                @if (memberNameError(i); as e) { <p class="err">{{ e | t }}</p> }
+              </div>
+              <div class="field">
+                <label class="sr-only" [for]="'mPhone' + i">{{ 'member_phone' | t }} {{ i + 1 }}</label>
+                <input [id]="'mPhone' + i" formControlName="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="9XXXXXXX"
+                       [attr.aria-invalid]="!!memberPhoneError(i)">
+                @if (memberPhoneError(i); as e) { <p class="err">{{ e | t }}</p> }
+              </div>
+              <label class="me-check">
+                <input type="checkbox" formControlName="isMe" (change)="toggleMe(i)"> {{ 'this_is_me' | t }}
+              </label>
+              <div class="row-tools">
+                @if (isLocked(i)) {
+                  <span class="lock-tag"><app-icon name="lock" [size]="14" /> {{ 'member_locked' | t }}</span>
+                } @else {
+                  <button type="button" class="icon-btn sm" (click)="move(i, -1)" [disabled]="!canMove(i, -1)" [attr.aria-label]="('move_up' | t) + ' ' + (i + 1)"><app-icon name="up" [size]="16" /></button>
+                  <button type="button" class="icon-btn sm flip-y" (click)="move(i, 1)" [disabled]="!canMove(i, 1)" [attr.aria-label]="('move_down' | t) + ' ' + (i + 1)"><app-icon name="up" [size]="16" /></button>
+                  @if (!structureLocked()) {
+                    <button type="button" class="icon-btn sm danger" (click)="removeMember(i)" [attr.aria-label]="('remove_member' | t) + ' ' + (i + 1)"><app-icon name="trash" [size]="16" /></button>
+                  }
+                }
+              </div>
+            </li>
+          }
+        </ol>
+        @if (membersError(); as e) { <p class="err" role="alert">{{ e | t }}</p> }
+        @if (!structureLocked()) {
+          <button type="button" class="btn btn-soft btn-sm" (click)="addMember()" [disabled]="members.length >= 50">
+            <app-icon name="plus" [size]="16" /> {{ 'add_member' | t }}
+          </button>
+        }
+      </fieldset>
+
+      @if (payoutPreview(); as p) {
+        <p class="preview-line"><app-icon name="wallet" [size]="18" />
+          {{ 'payout_preview' | t: { amount: (p.total | money), count: p.count, monthly: (p.monthly | money) } }}</p>
+      }
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="submitting()">{{ 'cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
+          {{ 'save' | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

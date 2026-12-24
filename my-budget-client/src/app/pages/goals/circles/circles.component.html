@@ -1,0 +1,220 @@
+@if (selectedId() === null) {
+  <!-- ===== قائمة الجمعيات ===== -->
+  <div class="page-head">
+    <p class="hint">{{ 'circles_sub' | t }}</p>
+    <button type="button" class="btn btn-primary" (click)="openNew()">
+      <app-icon name="plus" [size]="18" /> {{ 'add_circle' | t }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'loading' | t }}</div>
+  } @else if (error()) {
+    <section class="card">
+      <div class="empty">
+        <div class="e-ico" aria-hidden="true"><app-icon name="alert" [size]="28" /></div>
+        <b>{{ 'load_error' | t }}</b>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-primary" (click)="loadList()">{{ 'retry' | t }}</button>
+      </div>
+    </section>
+  } @else if (circles().length === 0) {
+    <section class="card">
+      <div class="empty">
+        <div class="e-ico" aria-hidden="true">🤝</div>
+        <b>{{ 'no_circles_title' | t }}</b>
+        <p>{{ 'no_circles_hint' | t }}</p>
+        <button type="button" class="btn btn-primary" (click)="openNew()"><app-icon name="plus" [size]="18" /> {{ 'add_circle' | t }}</button>
+      </div>
+    </section>
+  } @else {
+    <div class="goals-grid">
+      @for (c of circles(); track c.id) {
+        <article class="card goal circle-card">
+          <div class="goal-head">
+            <span class="goal-ico" aria-hidden="true">🤝</span>
+            <div class="goal-title">
+              <h3>{{ c.name }}</h3>
+              <small class="hint">{{ progressLabel(c) }}</small>
+            </div>
+            @if (c.lateCount > 0) {
+              <span class="chip late"><span aria-hidden="true">❌</span> {{ 'late_count' | t: { n: c.lateCount } }}</span>
+            } @else if (c.isCompleted) {
+              <span class="chip paid"><span aria-hidden="true">✅</span> {{ 'completed' | t }}</span>
+            }
+          </div>
+
+          <dl class="goal-nums">
+            <div><dt>{{ 'monthly_short' | t }}</dt><dd><bdi class="amt">{{ c.monthlyAmount | money }}</bdi></dd></div>
+            <div><dt>{{ 'payout_total' | t }}</dt><dd><bdi class="amt">{{ c.payoutAmount | money }}</bdi></dd></div>
+            <div><dt>{{ 'members' | t }}</dt><dd class="num">{{ c.membersCount }}</dd></div>
+          </dl>
+
+          <div class="goal-pct"><b class="num">{{ c.receivedCount }}/{{ c.membersCount }}</b><span>{{ 'received_count' | t }}</span></div>
+          <div class="bar" [class.done]="c.isCompleted" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+               [attr.aria-valuenow]="progressPct(c)" [attr.aria-label]="c.name"><i [style.width.%]="progressPct(c)"></i></div>
+
+          @if (c.myPayoutMonth) {
+            <p class="my-turn">
+              @if (c.myPayoutReceived) { <app-icon name="check" [size]="16" /> {{ 'you_received' | t }} }
+              @else { <app-icon name="cal" [size]="16" /> {{ 'your_turn' | t: { month: month(c.myPayoutMonth) } }} }
+              <span class="sep">·</span>
+              {{ 'your_balance' | t }}: <bdi class="amt" [class.neg]="c.myBalance < 0">{{ c.myBalance | money }}</bdi>
+            </p>
+          }
+
+          <div class="goal-actions">
+            <button type="button" class="btn btn-soft btn-sm" (click)="open(c)">
+              <app-icon name="list" [size]="16" /> {{ 'view_details' | t }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+} @else {
+  <!-- ===== تفاصيل جمعية ===== -->
+  <div class="page-head">
+    <button type="button" class="btn btn-ghost btn-sm" (click)="close()">
+      <app-icon name="back" [size]="16" class="flip-rtl" /> {{ 'back_to_circles' | t }}
+    </button>
+  </div>
+
+  @if (detailsLoading() || !details()) {
+    <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'loading' | t }}</div>
+  } @else {
+    @let d = details()!;
+    <section class="card circle-hero">
+      <div class="goal-head">
+        <span class="goal-ico" aria-hidden="true">🤝</span>
+        <div class="goal-title">
+          <h2>{{ d.name }}</h2>
+          <small class="hint">{{ progressLabel(d) }} · {{ 'due_rule' | t: { day: d.paymentDueDay, days: d.gracePeriodDays } }}</small>
+        </div>
+        @if (!d.isCompleted) {
+          <button type="button" class="icon-btn" (click)="openEdit()" [attr.aria-label]="('edit' | t) + ' ' + d.name"><app-icon name="pencil" [size]="18" /></button>
+        }
+        <button type="button" class="icon-btn danger" (click)="remove()" [attr.aria-label]="('delete' | t) + ' ' + d.name"><app-icon name="trash" [size]="18" /></button>
+      </div>
+      <dl class="goal-nums">
+        <div><dt>{{ 'monthly_short' | t }}</dt><dd><bdi class="amt">{{ d.monthlyAmount | money }}</bdi></dd></div>
+        <div><dt>{{ 'payout_total' | t }}</dt><dd><bdi class="amt">{{ d.payoutAmount | money }}</bdi></dd></div>
+        <div><dt>{{ 'members' | t }}</dt><dd class="num">{{ d.membersCount }}</dd></div>
+      </dl>
+    </section>
+
+    <div class="sum-strip four">
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico inc" aria-hidden="true"><app-icon name="arin" /></span><span class="stat-label">{{ 'collected' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ d.totalCollected | money }}</bdi></p>
+      </article>
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico exp" aria-hidden="true"><app-icon name="arout" /></span><span class="stat-label">{{ 'paid_out' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ d.totalPaidOut | money }}</bdi></p>
+      </article>
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico warn" aria-hidden="true"><app-icon name="alert" /></span><span class="stat-label">{{ 'uncollected' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ d.uncollectedAmount | money }}</bdi></p>
+      </article>
+      @if (d.myPayoutMonth) {
+        <article class="card stat">
+          <div class="stat-top"><span class="stat-ico sav" aria-hidden="true"><app-icon name="wallet" /></span><span class="stat-label">{{ 'your_balance' | t }}</span></div>
+          <p class="stat-val"><bdi class="amt" [class.neg]="d.myBalance < 0">{{ d.myBalance | money }}</bdi></p>
+        </article>
+      }
+    </div>
+
+    <!-- الأعضاء -->
+    <div class="sec-head"><h2>{{ 'members' | t }}</h2><span class="hint">{{ d.receivedCount }}/{{ d.membersCount }} {{ 'received_count' | t }}</span></div>
+    <section class="card member-list">
+      <ul>
+        @for (m of d.members; track m.id) {
+          <li class="member-item" [class.locked]="m.isLocked">
+            <span class="turn num" [attr.aria-label]="('payout_order' | t) + ' ' + m.payoutOrder">{{ m.payoutOrder }}</span>
+            <div class="mi-main">
+              <b>{{ m.name }} @if (m.isMe) { <span class="chip me">{{ 'me_badge' | t }}</span> }</b>
+              <small class="hint">
+                {{ 'receives_in' | t }} {{ month(m.payoutMonth) }}
+                @if (m.phoneNumber) { · <bdi dir="ltr">{{ m.phoneNumber }}</bdi> }
+              </small>
+            </div>
+            <div class="mi-status">
+              @if (m.payoutReceivedDate) {
+                <span class="chip paid"><app-icon name="lock" [size]="14" /> {{ 'received_on' | t: { date: date(m.payoutReceivedDate) } }}</span>
+                @if (m.id === lastReceivedId() && !d.isCompleted) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="undoPayout(m)">{{ 'undo_payout' | t }}</button>
+                }
+              } @else if (m.id === nextRecipientId()) {
+                <button type="button" class="btn btn-primary btn-sm" (click)="onPayoutClick(m)">
+                  <app-icon name="check" [size]="16" /> {{ 'record_payout' | t }}
+                </button>
+              } @else {
+                <span class="chip">{{ 'waiting_turn' | t }}</span>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <!-- جدول الأشهر -->
+    <div class="sec-head"><h2>{{ 'months_schedule' | t }}</h2></div>
+    <p class="legend hint">
+      @for (s of ['Paid', 'Upcoming', 'Grace', 'Late']; track s) {
+        <span><span aria-hidden="true">{{ statusIcon[s] }}</span> {{ ('st_' + s) | t }}</span>
+      }
+    </p>
+    <div class="months">
+      @for (mo of d.months; track mo.monthNumber) {
+        <details class="card month" [open]="isCurrent(mo) || (d.currentMonthNumber === 0 && mo.monthNumber === 1)">
+          <summary>
+            <span class="m-title">
+              <b>{{ month(mo.month) }}</b>
+              @if (isCurrent(mo)) { <span class="chip me">{{ 'current' | t }}</span> }
+            </span>
+            <span class="m-meta hint">
+              {{ 'recipient' | t }} <bdi>{{ mo.recipientName }}</bdi> ·
+              {{ 'paid_x_of_n' | t: { x: mo.paidCount, n: d.membersCount } }}
+              @if (mo.payoutReceived) { · <app-icon name="lock" [size]="13" /> {{ 'month_closed' | t }} }
+            </span>
+            <app-icon name="chevron" [size]="18" class="m-chev" />
+          </summary>
+          <p class="hint m-due">{{ 'due_on' | t: { date: date(mo.dueDate), grace: date(mo.graceEndDate) } }}</p>
+          <ul class="pay-list">
+            @for (p of mo.payments; track p.memberId) {
+              <li>
+                <span class="p-name">{{ p.memberName }}</span>
+                <button type="button" class="status-btn" [class]="'st-' + p.status"
+                        [disabled]="isPaymentLocked(mo, p)"
+                        (click)="onPaymentClick(mo, p)"
+                        [attr.aria-label]="p.memberName + ': ' + (('st_' + p.status) | t) + (isPaymentLocked(mo, p) ? '' : ' — ' + ((p.status === 'Paid' ? 'del_payment_title' : 'record_payment_title') | t))">
+                  <span aria-hidden="true">{{ statusIcon[p.status] }}</span>
+                  {{ ('st_' + p.status) | t }}
+                  @if (p.paidDate) { <small>{{ date(p.paidDate) }}</small> }
+                </button>
+                @if (p.status === 'Late' || p.status === 'Grace') {
+                  @if (whatsappUrl(p.memberId, mo); as url) {
+                    <a class="btn btn-soft btn-sm wa" [href]="url" target="_blank" rel="noopener noreferrer"
+                       [attr.aria-label]="('remind_whatsapp' | t) + ' ' + p.memberName">
+                      <app-icon name="msg" [size]="15" /> {{ 'remind_whatsapp' | t }}
+                    </a>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </div>
+  }
+}
+
+@if (editing(); as e) {
+  <app-circle-dialog [circle]="e.circle" (closed)="editing.set(null)" (saved)="onSaved($event)" />
+}
+@if (action(); as a) {
+  <app-circle-date-dialog [title]="actionTitle(a)" [body]="actionBody(a)" [warning]="actionWarning(a)"
+                          [dateLabel]="a.kind === 'payment' ? 'paid_date' : 'received_date'"
+                          [busy]="actionBusy()" [error]="actionError()"
+                          (confirmed)="confirmAction($event)" (closed)="action.set(null)" />
+}

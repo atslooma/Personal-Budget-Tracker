@@ -1,0 +1,46 @@
+<div class="overlay" (click)="cancel()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="contribTitle" (click)="$event.stopPropagation()">
+    <div class="sheet-head">
+      <h2 id="contribTitle">{{ title() }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" [attr.aria-label]="'close' | t"><app-icon name="x" /></button>
+    </div>
+    <p class="lead">{{ 'current_saved' | t: { amount: (goal().savedAmount | money) } }}</p>
+
+    @if (error()) {
+      <div class="alert error" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="form-row">
+        <div class="field">
+          <label for="cAmount">{{ 'amount' | t }}</label>
+          <div class="affix money-affix">
+            <input #amountInput id="cAmount" formControlName="amount" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0.000"
+                   [attr.aria-invalid]="!!amountError()" [attr.aria-describedby]="amountError() ? 'cAmountErr' : null">
+            <span class="suffix">OMR</span>
+          </div>
+          @if (amountError(); as e) { <p class="err" id="cAmountErr">{{ e | t }}</p> }
+        </div>
+        <div class="field">
+          <label for="cDate">{{ 'date' | t }}</label>
+          <input id="cDate" type="date" formControlName="date" [max]="today"
+                 [attr.aria-invalid]="!!dateError()" [attr.aria-describedby]="dateError() ? 'cDateErr' : null">
+          @if (dateError(); as e) { <p class="err" id="cDateErr">{{ e | t }}</p> }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cNote">{{ 'note' | t }} <span class="opt">{{ 'optional' | t }}</span></label>
+        <input id="cNote" formControlName="note" maxlength="250" [placeholder]="'note_ph' | t">
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="submitting()">{{ 'cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
+          {{ (mode() === 'Deposit' ? 'deposit' : 'withdraw') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

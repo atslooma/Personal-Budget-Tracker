@@ -1,0 +1,63 @@
+<div class="overlay" (click)="cancel()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="goalTitle" (click)="$event.stopPropagation()">
+    <div class="sheet-head">
+      <h2 id="goalTitle">{{ title() }}</h2>
+      <button type="button" class="icon-btn" (click)="cancel()" [attr.aria-label]="'close' | t"><app-icon name="x" /></button>
+    </div>
+
+    @if (error()) {
+      <div class="alert error" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (!isSuggestion()) {
+        <div class="field">
+          <label for="goalName">{{ 'goal_name' | t }}</label>
+          <input #firstInput id="goalName" formControlName="name" maxlength="100" [placeholder]="'goal_name_ph' | t"
+                 [attr.aria-invalid]="!!nameError()" [attr.aria-describedby]="nameError() ? 'goalNameErr' : null">
+          @if (nameError(); as e) { <p class="err" id="goalNameErr">{{ e | t: { max: 100 } }}</p> }
+        </div>
+      }
+
+      <div class="form-row">
+        <div class="field">
+          <label for="goalTarget">{{ 'goal_target' | t }}</label>
+          <div class="affix money-affix">
+            @if (isSuggestion()) {
+              <input #firstInput id="goalTarget" formControlName="target" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0.000"
+                     [attr.aria-invalid]="!!targetError()" [attr.aria-describedby]="targetError() ? 'goalTargetErr' : null">
+            } @else {
+              <input id="goalTarget" formControlName="target" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0.000"
+                     [attr.aria-invalid]="!!targetError()" [attr.aria-describedby]="targetError() ? 'goalTargetErr' : null">
+            }
+            <span class="suffix">OMR</span>
+          </div>
+          @if (targetError(); as e) { <p class="err" id="goalTargetErr">{{ e | t }}</p> }
+        </div>
+        <div class="field">
+          <label for="goalDate">{{ 'goal_target_date' | t }} <span class="opt">{{ 'optional' | t }}</span></label>
+          <input id="goalDate" type="date" formControlName="targetDate" [min]="today"
+                 [attr.aria-invalid]="!!dateError()" [attr.aria-describedby]="dateError() ? 'goalDateErr' : null">
+          @if (dateError(); as e) { <p class="err" id="goalDateErr">{{ e | t }}</p> }
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" id="goalIconLbl">{{ 'goal_icon' | t }}</span>
+        <div class="icon-grid" role="group" aria-labelledby="goalIconLbl">
+          @for (i of icons; track i) {
+            <button type="button" class="ico-opt" [attr.aria-pressed]="icon() === i" (click)="icon.set(i)" [attr.aria-label]="i">{{ i }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" (click)="cancel()" [disabled]="submitting()">{{ 'cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
+          {{ (isEdit() ? 'save_changes' : 'save') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

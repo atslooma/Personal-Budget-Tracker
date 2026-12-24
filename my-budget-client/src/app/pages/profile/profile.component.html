@@ -1,0 +1,105 @@
+<div class="page profile-page">
+  <div class="page-head"><p class="hint">{{ 'profile_sub' | t }}</p></div>
+
+  @if (loading()) {
+    <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'loading' | t }}</div>
+  } @else if (loadError() || !profile()) {
+    <section class="card">
+      <div class="empty">
+        <div class="e-ico" aria-hidden="true"><app-icon name="alert" [size]="28" /></div>
+        <b>{{ 'load_error' | t }}</b>
+        <p>{{ loadError() }}</p>
+        <button type="button" class="btn btn-primary" (click)="reload()">{{ 'retry' | t }}</button>
+      </div>
+    </section>
+  } @else {
+    @let p = profile()!;
+    <section class="card profile-hero">
+      <span class="profile-avatar" aria-hidden="true">
+        @if (initials()) { {{ initials() }} } @else { <app-icon name="user" [size]="34" /> }
+      </span>
+      <div class="ph-text">
+        <h2>{{ p.fullName }}</h2>
+        <bdi class="hint" dir="ltr">{{ p.email }}</bdi>
+        @if (jobLabel(); as j) { <span class="chip paid">{{ j }}</span> }
+      </div>
+    </section>
+
+    <section class="card profile-card">
+      <div class="sec-head">
+        <h2>{{ 'personal_info' | t }}</h2>
+        @if (!editing()) {
+          <button type="button" id="editProfileBtn" class="btn btn-soft btn-sm" (click)="startEdit()">
+            <app-icon name="pencil" [size]="16" /> {{ 'edit_profile' | t }}
+          </button>
+        }
+      </div>
+
+      @if (!editing()) {
+        <dl class="info-list">
+          <div><dt>{{ 'full_name' | t }}</dt><dd>{{ p.fullName }}</dd></div>
+          <div><dt>{{ 'email' | t }}</dt><dd><bdi dir="ltr">{{ p.email }}</bdi></dd></div>
+          <div><dt>{{ 'age' | t }}</dt><dd>{{ p.age ? ('years' | t: { n: p.age }) : ('not_set' | t) }}</dd></div>
+          <div><dt>{{ 'job_title' | t }}</dt><dd>{{ jobLabel() ?? ('not_set' | t) }}</dd></div>
+        </dl>
+      } @else {
+        @if (error()) {
+          <div class="alert error" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</div>
+        }
+        <form class="profile-form" [formGroup]="form" (ngSubmit)="save()" (keydown.escape)="cancelEdit()" novalidate>
+          <div class="field">
+            <label for="pName">{{ 'full_name' | t }}</label>
+            <input id="pName" formControlName="fullName" maxlength="100" autocomplete="name"
+                   [attr.aria-invalid]="invalid('fullName')" [attr.aria-describedby]="invalid('fullName') ? 'pNameErr' : null">
+            @if (invalid('fullName')) { <p class="err" id="pNameErr">{{ 'err_required' | t }}</p> }
+          </div>
+          <div class="field">
+            <label for="pEmail">{{ 'email' | t }}</label>
+            <input id="pEmail" [value]="p.email" disabled dir="ltr" aria-describedby="pEmailHint">
+            <p class="field-hint" id="pEmailHint">{{ 'email_readonly' | t }}</p>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="pAge">{{ 'age' | t }} <span class="opt">{{ 'optional' | t }}</span></label>
+              <input id="pAge" type="number" inputmode="numeric" min="10" max="120" formControlName="age" dir="ltr"
+                     [attr.aria-invalid]="invalid('age')" [attr.aria-describedby]="invalid('age') ? 'pAgeErr' : null">
+              @if (invalid('age')) { <p class="err" id="pAgeErr">{{ 'err_age' | t }}</p> }
+            </div>
+            <div class="field">
+              <label for="pStatus">{{ 'job_title' | t }} <span class="opt">{{ 'optional' | t }}</span></label>
+              <select id="pStatus" formControlName="employmentStatus">
+                <option value="">{{ 'choose' | t }}</option>
+                @for (s of statuses; track s) { <option [value]="s">{{ 'emp_' + s | t }}</option> }
+              </select>
+            </div>
+          </div>
+          @if (status() === 'Other') {
+            <div class="field">
+              <label for="pCustom">{{ 'custom_job_title' | t }}</label>
+              <input id="pCustom" formControlName="customJobTitle" maxlength="100"
+                     [attr.aria-invalid]="invalid('customJobTitle')" [attr.aria-describedby]="invalid('customJobTitle') ? 'pCustomErr' : null">
+              @if (invalid('customJobTitle')) { <p class="err" id="pCustomErr">{{ 'err_required' | t }}</p> }
+            </div>
+          }
+          <div class="actions">
+            <button type="button" class="btn btn-ghost" (click)="cancelEdit()" [disabled]="submitting()">{{ 'cancel' | t }}</button>
+            <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+              @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
+              {{ 'save' | t }}
+            </button>
+          </div>
+        </form>
+      }
+    </section>
+
+    <section class="card profile-card">
+      <div class="sec-head"><h2>{{ 'account' | t }}</h2></div>
+      <div class="signout-row">
+        <p class="hint">{{ 'sign_out_hint' | t }}</p>
+        <button type="button" class="btn btn-ghost danger-text" (click)="signOut()">
+          <app-icon name="logout" [size]="18" /> {{ 'sign_out' | t }}
+        </button>
+      </div>
+    </section>
+  }
+</div>

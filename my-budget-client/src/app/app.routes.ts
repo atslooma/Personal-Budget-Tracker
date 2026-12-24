@@ -18,12 +18,11 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'home' },
-      // الصفحات المؤقتة تُستبدل بالصفحات الحقيقية في المراحل 8.2 – 8.6
       { path: 'home', data: { titleKey: 'nav_home' }, loadComponent: () => import('./pages/home/home.component').then((m) => m.HomeComponent) },
       { path: 'categories', data: { titleKey: 'nav_categories' }, loadComponent: () => import('./pages/categories/categories.component').then((m) => m.CategoriesComponent) },
       { path: 'transactions', data: { titleKey: 'nav_transactions' }, loadComponent: () => import('./pages/transactions/transactions.component').then((m) => m.TransactionsComponent) },
-      { path: 'goals', data: { titleKey: 'nav_goals' }, loadComponent: () => import('./pages/placeholder/placeholder.component').then((m) => m.PlaceholderComponent) },
-      { path: 'profile', data: { titleKey: 'nav_profile' }, loadComponent: () => import('./pages/placeholder/placeholder.component').then((m) => m.PlaceholderComponent) }
+      { path: 'goals', data: { titleKey: 'nav_goals' }, loadComponent: () => import('./pages/goals/goals.component').then((m) => m.GoalsComponent) },
+      { path: 'profile', data: { titleKey: 'nav_profile' }, loadComponent: () => import('./pages/profile/profile.component').then((m) => m.ProfileComponent) }
     ]
   },
   { path: '**', redirectTo: '' }

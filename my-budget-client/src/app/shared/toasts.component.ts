@@ -9,7 +9,7 @@ import { ToastService } from './toast.service';
   template: `
     <div class="toasts" role="status" aria-live="polite">
       @for (toast of toasts.toasts(); track toast.id) {
-        <div class="toast" [class.ok]="toast.type === 'ok'" [class.err]="toast.type === 'err'">
+        <div class="toast" [class.ok]="toast.type === 'ok'" [class.err]="toast.type === 'err'" [class.warn]="toast.type === 'warn'">
           <app-icon [name]="toast.type === 'ok' ? 'check' : 'alert'" [size]="18" />
           <span>{{ toast.message }}</span>
           <button type="button" class="icon-btn" (click)="toasts.dismiss(toast.id)" [attr.aria-label]="'dismiss' | t">

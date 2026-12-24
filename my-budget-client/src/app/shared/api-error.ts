@@ -12,7 +12,20 @@ const BACKEND_MESSAGES: Record<string, string> = {
   'A category with the same name and type already exists': 'err_cat_dup',
   'Cannot change category type because it has transactions': 'cat_type_locked',
   'Cannot delete a category that has transactions': 'cat_in_use_hint',
-  'Category name is required': 'err_required'
+  'Category name is required': 'err_required',
+  'Goal name is required': 'err_required',
+  'Target date cannot be in the past': 'err_target_date_past',
+  'Target amount can have at most 3 decimal places': 'err_amount',
+  'This suggested goal has already been started': 'err_goal_started',
+  'Cannot delete this deposit because withdrawals depend on it': 'err_contrib_depends',
+  'This savings circle is completed and can no longer be edited': 'err_circle_completed',
+  "This month's payout has been received, so its payments are locked": 'err_month_locked',
+  'Only the most recent payout can be undone': 'err_only_last_undo',
+  'Only one member can be marked as you (IsMe)': 'err_one_me',
+  'A savings circle must have between 2 and 50 members': 'err_min_members',
+  'Monthly amount cannot be changed after payments or payouts have been recorded': 'structure_locked',
+  'Start month cannot be changed after payments or payouts have been recorded': 'structure_locked',
+  'Members cannot be added or removed after payments or payouts have been recorded': 'structure_locked'
 };
 
 // أخطاء ASP.NET Identity عند التسجيل
@@ -49,7 +62,14 @@ export function apiErrorMessage(err: unknown, i18n: I18nService): string {
 
   // رسالة نصية من الـ Controller
   if (typeof body === 'string' && body.trim()) {
-    const key = BACKEND_MESSAGES[body.trim().replace(/\.$/, '')];
+    const text = body.trim().replace(/\.$/, '');
+    const key = BACKEND_MESSAGES[text] ?? BACKEND_MESSAGES[text.split('. ')[0]] ??
+      (text.startsWith('Cannot withdraw more than the saved amount') ? 'err_withdraw_too_much'
+        : text.includes('must receive the payout first') ? 'err_turn_first'
+        : text.includes('has received the payout and is locked') ? 'member_locked'
+        : text.startsWith('Invalid phone number') ? 'err_phone'
+        : text.startsWith('Phone number is required') ? 'err_phone_required'
+        : undefined);
     return key ? i18n.t(key) : body;
   }
 

@@ -1,0 +1,135 @@
+<div class="page">
+  <div class="seg tabs-seg" role="group" [attr.aria-label]="'nav_goals' | t">
+    <button type="button" [attr.aria-pressed]="tab() === 'goals'" (click)="setTab('goals')"><app-icon name="target" [size]="16" /> {{ 'tab_goals' | t }}</button>
+    <button type="button" [attr.aria-pressed]="tab() === 'circles'" (click)="setTab('circles')"><app-icon name="users" [size]="16" /> {{ 'tab_circles' | t }}</button>
+  </div>
+
+  @if (tab() === 'circles') {
+    <app-circles />
+  } @else {
+  <div class="page-head">
+    <p class="hint">{{ 'goals_page_sub' | t }}</p>
+    <button type="button" class="btn btn-primary" (click)="openNew()">
+      <app-icon name="plus" [size]="18" /> {{ 'add_goal' | t }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'loading' | t }}</div>
+  } @else if (error()) {
+    <section class="card">
+      <div class="empty">
+        <div class="e-ico" aria-hidden="true"><app-icon name="alert" [size]="28" /></div>
+        <b>{{ 'load_error' | t }}</b>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-primary" (click)="load()">{{ 'retry' | t }}</button>
+      </div>
+    </section>
+  } @else {
+    <!-- الملخص -->
+    <div class="sum-strip">
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico sav" aria-hidden="true"><app-icon name="piggy" /></span><span class="stat-label">{{ 'sum_saved' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ totals().saved | money }}</bdi></p>
+      </article>
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico inc" aria-hidden="true"><app-icon name="target" /></span><span class="stat-label">{{ 'sum_target' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ totals().target | money }}</bdi></p>
+      </article>
+      <article class="card stat">
+        <div class="stat-top"><span class="stat-ico exp" aria-hidden="true"><app-icon name="cal" /></span><span class="stat-label">{{ 'sum_left' | t }}</span></div>
+        <p class="stat-val"><bdi class="amt">{{ totals().left | money }}</bdi></p>
+      </article>
+    </div>
+
+    <!-- الأهداف المقترحة -->
+    @if (suggestions().length > 0) {
+      <section class="suggest">
+        <div class="sec-head"><h2>{{ 'suggested_goals' | t }}</h2></div>
+        <p class="hint" style="margin: -6px 0 12px">{{ 'suggested_hint' | t }}</p>
+        <div class="suggest-grid">
+          @for (s of suggestions(); track s.defaultKey) {
+            <article class="card suggest-card">
+              <span class="goal-ico" aria-hidden="true">{{ s.icon }}</span>
+              <b>{{ name(s) }}</b>
+              <button type="button" class="btn btn-soft btn-sm" (click)="openSuggestion(s)">
+                <app-icon name="plus" [size]="16" /> {{ 'start_this_goal' | t }}
+              </button>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- أهدافي -->
+    <div class="sec-head"><h2>{{ 'my_goals' | t }}</h2><span class="hint">{{ goals().length }}</span></div>
+    @if (goals().length === 0) {
+      <section class="card">
+        <div class="empty">
+          <div class="e-ico" aria-hidden="true">🎯</div>
+          <b>{{ 'no_goals_title' | t }}</b>
+          <p>{{ 'no_goals_hint' | t }}</p>
+          <button type="button" class="btn btn-primary" (click)="openNew()"><app-icon name="plus" [size]="18" /> {{ 'add_goal' | t }}</button>
+        </div>
+      </section>
+    } @else {
+      <div class="goals-grid">
+        @for (g of goals(); track g.id) {
+          <article class="card goal">
+            <div class="goal-head">
+              <span class="goal-ico" aria-hidden="true">{{ g.icon }}</span>
+              <div class="goal-title">
+                <h3>{{ name(g) }}</h3>
+                @if (targetDate(g); as d) { <small class="hint">{{ d }}</small> }
+              </div>
+              <button type="button" class="icon-btn" (click)="openEdit(g)" [attr.aria-label]="('edit' | t) + ' ' + name(g)"><app-icon name="pencil" [size]="18" /></button>
+              <button type="button" class="icon-btn danger" (click)="remove(g)" [attr.aria-label]="('delete' | t) + ' ' + name(g)"><app-icon name="trash" [size]="18" /></button>
+            </div>
+
+            <div class="goal-pct">
+              <b class="num">{{ g.percentage }}%</b>
+              <span>{{ (g.isCompleted ? 'goal_reached' : 'goal_complete_word') | t }}</span>
+            </div>
+            <div class="bar" [class.done]="g.isCompleted" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                 [attr.aria-valuenow]="g.percentage" [attr.aria-label]="name(g)">
+              <i [style.width.%]="g.percentage"></i>
+            </div>
+
+            <dl class="goal-nums">
+              <div><dt>{{ 'goal_saved' | t }}</dt><dd><bdi class="amt">{{ g.savedAmount | money }}</bdi></dd></div>
+              <div><dt>{{ 'goal_remaining' | t }}</dt><dd><bdi class="amt">{{ g.remainingAmount | money }}</bdi></dd></div>
+              <div><dt>{{ 'goal_target_short' | t }}</dt><dd><bdi class="amt">{{ g.targetAmount | money }}</bdi></dd></div>
+            </dl>
+
+            <div class="goal-actions">
+              <button type="button" class="btn btn-primary btn-sm" (click)="openContribution(g, 'Deposit')">
+                <app-icon name="arin" [size]="16" /> {{ 'deposit' | t }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="openContribution(g, 'Withdraw')" [disabled]="g.savedAmount <= 0">
+                <app-icon name="arout" [size]="16" /> {{ 'withdraw' | t }}
+              </button>
+              <button type="button" class="btn btn-soft btn-sm" (click)="openHistory(g)">
+                <app-icon name="list" [size]="16" /> {{ 'history' | t }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+  }
+</div>
+
+@if (dialog(); as d) {
+  @switch (d.kind) {
+    @case ('goal') {
+      <app-goal-dialog [goal]="$any(d).goal" [suggestion]="$any(d).suggestion" (closed)="dialog.set(null)" />
+    }
+    @case ('contribution') {
+      <app-contribution-dialog [goal]="$any(d).goal" [mode]="$any(d).mode" (closed)="dialog.set(null)" />
+    }
+    @case ('history') {
+      <app-history-dialog [goal]="$any(d).goal" (closed)="dialog.set(null)" />
+    }
+  }
+}
